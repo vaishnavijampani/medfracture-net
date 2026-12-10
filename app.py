@@ -45,12 +45,12 @@ def load_model():
     ckpt_path = os.path.join(config.CHECKPOINT_DIR, "best_model.pth")
     fp16_path = os.path.join(config.CHECKPOINT_DIR, "best_model_fp16.pth")
     
-    if os.path.exists(ckpt_path):
-        model.load_state_dict(torch.load(ckpt_path, map_location=device))
-    elif os.path.exists(fp16_path):
+    if os.path.exists(fp16_path):
         sd = torch.load(fp16_path, map_location=device)
         sd_float = {k: v.float() if v.is_floating_point() else v for k, v in sd.items()}
         model.load_state_dict(sd_float)
+    elif os.path.exists(ckpt_path):
+        model.load_state_dict(torch.load(ckpt_path, map_location=device))
         
     model.eval()
     return model, device
