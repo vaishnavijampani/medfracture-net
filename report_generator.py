@@ -65,7 +65,7 @@ class DiagnosticReportGenerator:
             elements = []
             
             # 1. Prototype Header Banner
-            elements.append(Paragraph("<b>MEDFRACTURE-NET RESEARCH DECISION SUPPORT SYSTEM</b>", title_style))
+            elements.append(Paragraph("<b>AUTOMATED BONE FRACTURE DIAGNOSIS & SEVERITY ESTIMATION</b>", title_style))
             elements.append(Paragraph("<b>Automated Radiographic Fracture Detection, Segmentation, and Severity Assessment</b>", sub_style))
             elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#2B6CB0"), spaceAfter=10))
 
@@ -147,7 +147,7 @@ class DiagnosticReportGenerator:
 
             # Sign-off footer
             sign_data = [
-                [Paragraph("<b>Model Architecture:</b> MedFracture-Net (ResNet-34 + Nested U-Net++)", body_style), Paragraph("<b>Disclaimer:</b> Research Prototype / Investigational Use Only", body_style)]
+                [Paragraph("<b>Model Architecture:</b> DenseNet-121 (Edge) + ResNet-34 + Nested U-Net++", body_style), Paragraph("<b>Disclaimer:</b> Research Prototype / Investigational Use Only", body_style)]
             ]
             sign_table = Table(sign_data, colWidths=[270, 270])
             sign_table.setStyle(TableStyle([

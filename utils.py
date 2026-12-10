@@ -195,7 +195,7 @@ def classify_fracture_morphology(length_mm: float, angle_deg: float, num_contour
         return "Spiral", "Torsional helical fracture line indicative of rotational trauma"
     return "Oblique", "Angular fracture plane traversing the cortical bone architecture"
 
-def estimate_severity(mask: np.ndarray, pixel_spacing_mm: float = config.PIXEL_SPACING_MM):
+def estimate_severity(mask: np.ndarray, pixel_spacing_mm: float = config.PIXEL_SPACING_MM, threshold: float = 0.3):
     """
     Estimates physical fracture length in millimeters, orientation angle, severity grade,
     and geometric morphological fracture subtype.
@@ -204,7 +204,7 @@ def estimate_severity(mask: np.ndarray, pixel_spacing_mm: float = config.PIXEL_S
     for DICOM, calibrate using tag (0028, 0030) ImagerPixelSpacing). Thresholds (Mild: <=5mm, Moderate: 5-15mm,
     Severe: >15mm) are heuristic prototype criteria.
     """
-    mask_uint8 = (mask > 0.3).astype(np.uint8) * 255
+    mask_uint8 = (mask > threshold).astype(np.uint8) * 255
     contours, _ = cv2.findContours(mask_uint8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     
     if not contours:
@@ -242,7 +242,7 @@ def estimate_severity(mask: np.ndarray, pixel_spacing_mm: float = config.PIXEL_S
 
     return float(length_mm), float(abs(angle)), severity, bounding_box, box
 
-def overlay_mask_and_cam(raw_image: np.ndarray, mask: np.ndarray, cam: np.ndarray = None, pixel_spacing_mm: float = config.PIXEL_SPACING_MM, *args, **kwargs):
+def overlay_mask_and_cam(raw_image: np.ndarray, mask: np.ndarray, cam: np.ndarray = None, pixel_spacing_mm: float = config.PIXEL_SPACING_MM, edge_map: np.ndarray = None, mask_threshold: float = 0.35, *args, **kwargs):
     """
     Renders clinical-grade sub-pixel fracture overlays:
     - Luminous contour tracing along fracture discontinuities
@@ -263,7 +263,7 @@ def overlay_mask_and_cam(raw_image: np.ndarray, mask: np.ndarray, cam: np.ndarra
     blended = raw_image.copy()
     
     # Threshold mask
-    binary_mask = (mask_resized > 0.35).astype(np.uint8)
+    binary_mask = (mask_resized > mask_threshold).astype(np.uint8)
     
     # Smooth binary mask to remove jagged artifacts
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
@@ -324,10 +324,17 @@ def overlay_mask_and_cam(raw_image: np.ndarray, mask: np.ndarray, cam: np.ndarra
         heatmap = cv2.applyColorMap(cam_normalized, cv2.COLORMAP_JET)
         cam_blended = cv2.addWeighted(raw_image, 0.55, heatmap, 0.45, 0)
 
-    # 4. Trabecular edge enhancement view (CLAHE)
+    # 4. Cortical / Trabecular edge detection view (DenseNet edge map + CLAHE)
     gray = cv2.cvtColor(raw_image, cv2.COLOR_RGB2GRAY)
     clahe = cv2.createCLAHE(clipLimit=3.5, tileGridSize=(8, 8))
     trabecular_enhanced = clahe.apply(gray)
     trabecular_rgb = cv2.cvtColor(trabecular_enhanced, cv2.COLOR_GRAY2RGB)
+    if edge_map is not None:
+        edge_resized = cv2.resize(edge_map.astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+        e_norm = np.clip((edge_resized - edge_resized.min()) / (edge_resized.max() - edge_resized.min() + 1e-6), 0.0, 1.0)
+        edge_u8 = np.uint8(255 * e_norm)
+        edge_color = cv2.applyColorMap(edge_u8, cv2.COLORMAP_OCEAN)
+        edge_color = cv2.cvtColor(edge_color, cv2.COLOR_BGR2RGB)
+        trabecular_rgb = cv2.addWeighted(trabecular_rgb, 0.55, edge_color, 0.45, 0)
 
     return blended, cam_blended, trabecular_rgb
