@@ -6,11 +6,17 @@ __pycache__/
 venv/
 ENV/
 
-# PyTorch Checkpoints & Datasets
-checkpoints/best_model.pth
+# PyTorch Checkpoints (keep deployable FP16 weights under 100 MB only)
+checkpoints/*.pth
 !checkpoints/best_model_fp16.pth
+!checkpoints/densenet_edge_fp16.pth
+
+# Local Datasets & Temporary Outputs
+training dara/
 outputs/temp_annotated.jpg
 outputs/temp_cam.jpg
+outputs/evaluation_3cohort_boost_candidate.json
+streamlit
 
 # VS Code, Office & OS files
 .vscode/
